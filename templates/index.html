@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>COMMODORE 64 · CHAT64</title>
+    <link rel="stylesheet" href="/static/css/chat64.css?v=2" />
+  </head>
+  <body>
+    <div class="c64-screen" id="screen">
+      <div class="c64-viewport">
+        <div class="screen-content">
+          <div id="header" class="header" aria-live="polite">
+            <pre id="boot-output"></pre>
+          </div>
+          <div id="session" class="session hidden">
+            <div id="log" class="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+          </div>
+        </div>
+        <div id="emulator-player" class="emulator-player hidden" tabindex="0" aria-label="Commodore 64 game screen" data-loader="/static/emulatorjs/loader.js"></div>
+      </div>
+
+      <div class="border-tools">
+        <button id="sessions-btn" class="border-btn" aria-label="Chats (F3)" title="Chats (F3)">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2 4h12M2 8h12M2 12h12" fill="none" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </button>
+        <button id="fullscreen-btn" class="border-btn" aria-label="Toggle fullscreen" title="Toggle fullscreen (F11)">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </button>
+        <button id="settings-btn" class="border-btn" aria-label="Settings (F2)" title="Settings (F2)">⚙</button>
+      </div>
+      <div class="border-caption" id="edge-label">DEMO MODE · F2 SETTINGS</div>
+      <div class="border-caption border-caption-left" id="token-label">0 TOKENS</div>
+    </div>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Chat sessions">
+      <header class="sidebar-head">
+        <div>
+          <h2>Chats</h2>
+          <p>Pick up where you left off.</p>
+        </div>
+        <button type="button" class="icon-btn" id="close-sidebar" aria-label="Close chats">×</button>
+      </header>
+      <button type="button" id="new-chat" class="new-chat">＋ New chat</button>
+      <div id="session-list" class="session-list"></div>
+    </aside>
+
+    <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form" method="dialog">
+        <header class="dialog-head">
+          <div>
+            <h2 id="settings-title">Chat64 Settings</h2>
+            <p>Choose a model and connect the key it needs.</p>
+          </div>
+          <button type="button" class="icon-btn" id="close-settings" aria-label="Close settings">×</button>
+        </header>
+
+        <div class="dialog-body">
+          <label class="field">
+            <span>Provider</span>
+            <select id="setting-provider" name="provider">
+              <option value="mock">Demo (no key)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="ollama">Ollama (local)</option>
+            </select>
+          </label>
+          <a id="api-link" class="api-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Get a Gemini API key ↗</a>
+
+          <section class="provider-panel" data-panel="gemini">
+            <label class="field">
+              <span>Model</span>
+              <input id="gemini-model" type="text" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>API key</span>
+              <span class="key-row">
+                <input id="gemini-key" type="password" placeholder="Not set" autocomplete="off" spellcheck="false" />
+                <button type="button" class="clear-key" data-key="gemini-key">Clear</button>
+              </span>
+            </label>
+          </section>
+
+          <section class="provider-panel" data-panel="openai">
+            <label class="field">
+              <span>Model</span>
+              <input id="openai-model" type="text" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>API key</span>
+              <span class="key-row">
+                <input id="openai-key" type="password" placeholder="Not set" autocomplete="off" spellcheck="false" />
+                <button type="button" class="clear-key" data-key="openai-key">Clear</button>
+              </span>
+            </label>
+          </section>
+
+          <section class="provider-panel" data-panel="anthropic">
+            <label class="field">
+              <span>Model</span>
+              <input id="anthropic-model" type="text" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>API key</span>
+              <span class="key-row">
+                <input id="anthropic-key" type="password" placeholder="Not set" autocomplete="off" spellcheck="false" />
+                <button type="button" class="clear-key" data-key="anthropic-key">Clear</button>
+              </span>
+            </label>
+          </section>
+
+          <section class="provider-panel" data-panel="ollama">
+            <label class="field">
+              <span>Server URL</span>
+              <input id="ollama-url" type="text" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <input id="ollama-model" type="text" spellcheck="false" />
+            </label>
+          </section>
+
+          <section class="provider-panel" data-panel="mock">
+            <p class="panel-note">Demo mode streams a canned reply. Choose a provider above to connect a real model.</p>
+          </section>
+
+          <label class="field">
+            <span>Assistant instructions</span>
+            <textarea id="setting-system" rows="3" spellcheck="false"></textarea>
+          </label>
+        </div>
+
+        <footer class="dialog-foot">
+          <span class="storage-note">Saved locally in <code>.env</code></span>
+          <button type="button" id="cancel-settings">Cancel</button>
+          <button type="button" id="save-settings" class="primary">Save &amp; Restart</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script src="/static/js/chat64.js?v=12"></script>
+  </body>
+</html>
