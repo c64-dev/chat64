@@ -171,7 +171,7 @@ def inspect_c64online_page(page_url: str) -> dict[str, str]:
         raise GameCatalogError("Use a C64Online game page URL, such as https://c64online.com/c64-games/pac-man/.")
 
     canonical_page = f"https://{C64ONLINE_PAGE_HOST}{parsed.path.rstrip('/')}/"
-    request = Request(canonical_page, headers={"User-Agent": "Chat64/0.3 (game catalog)"})
+    request = Request(canonical_page, headers={"User-Agent": "Chat64/1.0 (game catalog)"})
     try:
         with _open_c64online(request) as response:
             page_html = response.read(2_000_000).decode("utf-8", errors="replace")
@@ -199,7 +199,7 @@ def inspect_c64online_page(page_url: str) -> dict[str, str]:
     # the game bytes. Quote spaces and punctuation as a URL path component.
     media_url = C64ONLINE_GAME_BASE + quote(media_name, safe="-._~")
     try:
-        with _open_c64online(Request(media_url, method="HEAD", headers={"User-Agent": "Chat64/0.3 (game catalog)"})) as response:
+        with _open_c64online(Request(media_url, method="HEAD", headers={"User-Agent": "Chat64/1.0 (game catalog)"})) as response:
             if response.status < 200 or response.status >= 300:
                 raise GameCatalogError("C64Online's game image is not currently available.")
     except GameCatalogError:

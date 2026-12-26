@@ -1,23 +1,24 @@
 # Chat64
 
-A Commodore 64-inspired chat interface powered by your choice of LLM. The browser shows the authentic C64 screen arrangement: a light blue border around a dark blue 40-column-style text area. The model sits behind a provider interface so new backends can be added without touching the UI.
+**Version 1.0**
+
+Chat64 brings a little 1980s charm to conversations with modern AI. Type at a familiar `READY.` prompt, watch replies appear as they stream in, and choose the AI provider that works for you. It also includes a C64 game mode for discovering games and playing them right in the same screen.
+
+The interface takes its cues from the Commodore 64: a blue screen, a friendly boot sequence, and just enough retro character—backed by a modern web app and a provider-based design.
 
 ## Features
 
-- Full-viewport C64 screen with light blue border, dark blue text area, and subtle scanlines
-- Authentic boot sequence ending at `READY.`; type the prompt directly after it
-- Streaming replies written into the screen like terminal output
-- Latin user input is displayed and sent in uppercase, like a C64; non-Latin input preserves its original casing
-- Modern Settings dialog (gear button or `F2`) for provider, model, API key, and instructions, with a direct link to the selected provider's API/subscription page
-- Providers included: Google Gemini, OpenAI, Anthropic Claude, local Ollama, and demo mode
-- Settings persist to the local `.env` file
-- Persistent chat sessions stored locally in SQLite, with a slide-out sidebar for new, saved, and deleted chats
-- Discreet token counter in the screen border, using real usage data where the provider reports it
-- Keyboard shortcuts: `↑`/`↓` history, `F1` new chat, `F2` settings, `F3` chats, `F6` exit a game, `Esc` stop/cancel
+- A full-window C64-inspired screen with subtle scanlines and a boot sequence ending at `READY.`
+- Streaming conversations, with Latin input styled in uppercase and multilingual text kept readable
+- Your choice of Google Gemini, OpenAI, Anthropic Claude, Ollama, or built-in demo mode
+- A settings panel for providers, models, API keys, and assistant instructions
+- Local chat history and token counts
+- C64 game catalog commands, with games launching in the same screen
+- Handy keyboard shortcuts: `↑`/`↓` for history, `F1` for a new chat, `F2` for settings, `F3` for chats, `F6` to exit a game, and `Esc` to stop or cancel
 
 ## Setup
 
-1. Install dependencies:
+1. Create a virtual environment and install the dependencies:
 
    ```bash
    python3 -m venv .venv
@@ -25,11 +26,11 @@ A Commodore 64-inspired chat interface powered by your choice of LLM. The browse
    pip install -r requirements.txt
    ```
 
-2. Optionally copy `.env.example` to `.env` and add a key:
+2. (Optional) Add an API key in the app's Settings, or copy `.env.example` to `.env` and fill one in:
 
    ```bash
    cp .env.example .env
-   # edit .env, or use the in-app Settings dialog
+   # Add a provider key, or leave them blank to use demo mode
    ```
 
    Free-tier Gemini works with a key from <https://aistudio.google.com/app/apikey>.
@@ -40,13 +41,13 @@ A Commodore 64-inspired chat interface powered by your choice of LLM. The browse
    uvicorn app.main:app --reload
    ```
 
-4. Open <http://127.0.0.1:8000>.
+4. Visit <http://127.0.0.1:8000> and say hello at `READY.`
 
-Without a key, Chat64 starts in demo mode. Press `F2` or click the gear in the screen border to connect a real model.
+No API key? No problem—Chat64 starts in demo mode. When you're ready to connect a provider, press `F2` or choose the gear in the screen border. A Gemini key is available from <https://aistudio.google.com/app/apikey>.
 
 ## Fullscreen
 
-The interface fills the browser viewport immediately. Browsers do not allow a web page to enter true fullscreen on launch without a user gesture; Chat64 requests fullscreen on the first click or keypress. The expand button in the border toggles it, and `F11` also works. Input focus is restored automatically when entering or leaving fullscreen. For automatic kiosk-style startup, launch Chrome with a browser flag, for example:
+Chat64 fills the browser window. Browsers require a user gesture before a page can enter true fullscreen, so Chat64 asks on the first click or keypress. You can also use the expand button or `F11`; focus returns to the prompt when fullscreen changes. For a kiosk-style launch, start Chrome with:
 
 ```bash
 open -na "Google Chrome" --args --kiosk http://127.0.0.1:8000
@@ -54,28 +55,28 @@ open -na "Google Chrome" --args --kiosk http://127.0.0.1:8000
 
 ## Chats and token usage
 
-Chats are saved automatically to `chat64.db` in the project directory. On reload, the most recent chat is restored. Use the menu button in the screen border (or `F3`) to switch, start, or delete chats. A small token counter appears in the lower-left of the border; it uses provider-reported usage, with a `~` prefix for demo mode's estimate.
+Chat64 saves conversations locally in `chat64.db` and restores your most recent chat when you return. Open the chats menu in the screen border—or press `F3`—to switch between conversations, start a fresh one, or delete an old one. The small counter in the lower-left shows reported token usage; demo-mode estimates are marked with `~`.
 
 ## C64 game mode
 
-Type C64-style commands right at the `READY.` prompt:
+Want to play? Type these C64-style commands at the `READY.` prompt:
 
-- `ADD https://c64online.com/c64-games/pac-man/` — add a C64Online game page to the catalog. Chat64 reads the page's game title and exact media filename (including formats such as `.zip` and `.crt`), verifies the remote file with a HEAD request, and stores only catalog metadata in `chat64.db`; it does not download the image during this step.
-- `LOAD "BATMAN",8,1` — look up a game in the local catalog (`/api/games`) and stage it
-- `RUN` — start the pinned, self-hosted EmulatorJS C64 emulator on the **same screen** and load the selected game image
-- `LIST` — show available games
-- `HELP` — show local commands
-- `NEW` — clear the chat
+- `ADD https://c64online.com/c64-games/pac-man/` — add a game from its C64Online page. Chat64 finds the real filename and format, checks that the image is available, and saves the catalog details. It does **not** download the game until you run it.
+- `LOAD "BATMAN",8,1` — find a title in the catalog and select it
+- `RUN` — launch the selected game in the same screen
+- `LOAD "$",8` — browse the catalog
+- `HELP` — see the available commands
+- `NEW` — start a fresh chat
 
-Anything that is not a local command goes to the LLM as usual. In game mode, arrow keys move, `Space` is passed to the C64 keyboard, and `Ctrl`/`Shift` can act as joystick fire; `F6` stops the emulator and returns to `READY.` and the chat. `Esc` remains available to leave browser fullscreen.
+Anything that isn't a local command is sent to your selected AI provider. In a game, use the arrow keys to move; `Space` is passed to the C64 keyboard, while `Ctrl` or `Shift` can act as fire. Press `F6` to leave the game and return to chat. `Esc` exits browser fullscreen.
 
-The starter catalog is in `app/games.py`; games added with `ADD` are persisted in the SQLite database. At `RUN`, the selected game image is served through the same-origin `/api/games/` route from C64Online. Game programs are credited to [C64Online](https://c64online.com/).
+The starter catalog lives in `app/games.py`; games you add are saved locally in SQLite. When you choose `RUN`, the selected image is served from C64Online through Chat64's same-origin route. Game listings link back to [C64Online](https://c64online.com/).
 
-The emulator is [EmulatorJS 4.2.3](https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3), self-hosted under `static/emulatorjs/` with the VICE `vice_x64` C64 core. The cycle-exact `vice_x64sc` alternative is also vendored. EmulatorJS is GPL-3.0; see `static/emulatorjs/LICENSE`. The VICE core's license and attribution are available in EmulatorJS's in-emulator information menu; VICE source is at <https://github.com/VICE-Team/VICE>. The app uses locally vendored assets and does not fetch EmulatorJS runtime files from a CDN.
+Chat64 uses a self-hosted copy of [EmulatorJS 4.2.3](https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3) with the VICE `vice_x64` C64 core (`vice_x64sc` is also included as an alternative). EmulatorJS is GPL-3.0; see `static/emulatorjs/LICENSE`. VICE licensing details are available in the emulator's information menu; the project is at <https://github.com/VICE-Team/VICE>. Runtime assets are served locally by Chat64.
 
 ## Provider architecture
 
-`app/llm/base.py` defines the `LLMProvider` interface. Adapters live in `app/llm/` and are selected by `app/provider_manager.py`. Gemini uses the stateful Interactions API; OpenAI and Anthropic use streaming REST; Ollama uses its local streaming endpoint. Add another provider by implementing `stream_reply()` and registering it in `app/llm/__init__.py` and `PROVIDERS` in `app/config.py`.
+The provider interface is in `app/llm/base.py`, with adapters in `app/llm/` and selection handled by `app/provider_manager.py`. Gemini uses the Interactions API; OpenAI and Anthropic use streaming REST APIs; Ollama connects to a local server. To add a provider, implement `stream_reply()` and register it in `app/llm/__init__.py` and `PROVIDERS` in `app/config.py`.
 
 ## Font
 

@@ -30,7 +30,7 @@ from .llm import ChatMessage
 from .provider_manager import ProviderManager
 from .storage import delete_session, get_session, list_sessions, new_id, save_session
 
-app = FastAPI(title="Chat64", version="0.3.0")
+app = FastAPI(title="Chat64", version="1.0.0")
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
@@ -177,7 +177,7 @@ async def games_file(request: Request, source: str = "", file: str = ""):
         data = local_path.read_bytes()
     else:
         def fetch():
-            req = UrlRequest(url, headers={"User-Agent": "Chat64/0.3 (+local)"})
+            req = UrlRequest(url, headers={"User-Agent": "Chat64/1.0 (+local)"})
             context = ssl.create_default_context()
             try:
                 import certifi
