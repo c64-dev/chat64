@@ -111,6 +111,7 @@ body {
 .log {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--dim) var(--screen);
@@ -144,6 +145,14 @@ body {
   text-shadow: 0 0 1px #ff6b6b;
 }
 
+.message.assistant {
+  color: var(--text);
+  font-family: var(--font);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 0 1px var(--text);
+}
+
 /* Preserve the C64 face for Latin text; use platform fonts for scripts it lacks. */
 .unicode-text {
   font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
@@ -170,33 +179,72 @@ body {
 
 .input-shell {
   position: relative;
+  display: grid;
   width: 100%;
+}
+
+.input-shell::after,
+.prompt-input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.input-shell::after {
+  content: attr(data-replicated-value) " ";
+  visibility: hidden;
 }
 
 .prompt-input {
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
   outline: 0;
+  resize: none;
+  overflow: hidden;
   background: transparent;
   color: var(--bright);
-  font: inherit;
   letter-spacing: inherit;
   text-transform: uppercase;
   text-shadow: inherit;
   caret-color: transparent;
 }
 
-.input-measure {
+.prompt-input.unicode-text,
+.input-shell.unicode-text::after,
+.prompt-caret-mirror.unicode-text {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  letter-spacing: normal;
+  text-shadow: none;
+  text-transform: none;
+}
+
+.prompt-caret-mirror {
   position: absolute;
   left: 0;
   top: 0;
+  width: 100%;
+  min-height: 100%;
+  overflow: hidden;
   visibility: hidden;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font: inherit;
   letter-spacing: inherit;
   pointer-events: none;
+}
+
+.prompt-caret-marker {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
 }
 
 .block-cursor {
@@ -636,6 +684,144 @@ body {
   filter: brightness(0.97);
 }
 
+.games-dialog {
+  width: min(700px, calc(100vw - 32px));
+}
+
+.games-body {
+  gap: 20px;
+}
+
+.add-game-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e3e6ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.games-help {
+  margin: -4px 0 0;
+  color: #777e92;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.game-form-actions,
+.games-list-head,
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-form-actions {
+  justify-content: space-between;
+}
+
+.game-form-actions button,
+.game-actions button {
+  padding: 8px 12px;
+  border: 1px solid #d6dae6;
+  border-radius: 8px;
+  background: #fff;
+  color: #353b50;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.game-form-actions button.primary {
+  border-color: var(--screen);
+  background: var(--screen);
+  color: #eaf2ff;
+  font-weight: 600;
+}
+
+.game-form-actions button:disabled,
+.game-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#game-form-status {
+  color: #6a7086;
+  font-size: 12px;
+}
+
+#game-form-status.error {
+  color: #b0413d;
+}
+
+.games-list-head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.games-list-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+#games-count,
+.game-meta {
+  color: #858ba0;
+  font-size: 11px;
+}
+
+.games-list {
+  display: grid;
+  gap: 7px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.game-row {
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #e3e6ef;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.game-row-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.game-title {
+  overflow: hidden;
+  color: #252b3e;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-meta {
+  overflow: hidden;
+  margin-top: 3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.game-actions button.remove {
+  color: #a53d3a;
+}
+
+.empty-games {
+  padding: 16px 8px;
+  color: #858ba0;
+  font-size: 13px;
+  text-align: center;
+}
+
 @media (max-width: 600px) {
   .c64-screen {
     padding: 16px;
@@ -649,6 +835,15 @@ body {
   .border-btn {
     width: 23px;
     height: 21px;
+  }
+
+  .game-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .game-actions {
+    margin-left: auto;
   }
 }
 
@@ -695,4 +890,10 @@ body {
 
 .c64-viewport.game-mode::after {
   display: none;
+}
+
+.message.assistant.unicode-text {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  letter-spacing: normal;
+  text-shadow: none;
 }

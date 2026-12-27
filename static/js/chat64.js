@@ -8,6 +8,7 @@
   const tokenLabel = document.getElementById("token-label");
 
   const dialog = document.getElementById("settings-dialog");
+  const gamesDialog = document.getElementById("games-dialog");
   const providerSelect = document.getElementById("setting-provider");
   const systemInput = document.getElementById("setting-system");
   const apiLink = document.getElementById("api-link");
@@ -55,7 +56,9 @@
   };
 
   function containsNonLatinText(text) {
-    return /[^\u0000-\u024f]/u.test(text);
+    // Keep Latin letters, numbers, and common punctuation on the C64 font.
+    // Smart quotes and dashes are explicitly within the punctuation ranges.
+    return /[^\u0000-\u024f\u2000-\u206f\u20a0-\u20cf]/u.test(text);
   }
 
   function displayPromptText(text) {
@@ -104,7 +107,7 @@
   const heldGameInputs = new Set();
 
   function gameJoystickInput(event, pressed) {
-    if (!gameActive || dialog.open || sidebar.classList.contains("open")) return;
+    if (!gameActive || dialog.open || gamesDialog.open || sidebar.classList.contains("open")) return;
     const inputByCode = {
       ArrowUp: 4,
       ArrowDown: 5,
@@ -138,6 +141,14 @@
     } catch {
       gameCatalog = [];
     }
+    return gameCatalog;
+  }
+
+  async function refreshCatalog() {
+    const response = await fetch("/api/games");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load the game catalog.");
+    gameCatalog = data.games || [];
     return gameCatalog;
   }
 
@@ -237,7 +248,7 @@
       c64Print('?FILE NOT FOUND ERROR');
       return;
     }
-    c64Print('0 "CHAT64 DISK"          23 2A');
+    c64Print(' 0 "CHAT64 DISK"            23 2A');
     items.forEach((g, i) => {
       const n = String(i + 1).padStart(2, ' ');
       const name = '"' + g.title.toUpperCase().slice(0, 24) + '"';
@@ -477,25 +488,25 @@
     const shell = document.createElement("div");
     shell.className = "input-shell";
 
-    const input = document.createElement("input");
-    input.type = "text";
+    const input = document.createElement("textarea");
+    input.rows = 1;
     input.className = "prompt-input";
     input.maxLength = 2000;
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("aria-label", "Message");
 
-    const measure = document.createElement("span");
-    measure.className = "input-measure";
-    const charMeasure = document.createElement("span");
-    charMeasure.className = "input-measure";
-    charMeasure.textContent = "0";
+    const caretMirror = document.createElement("span");
+    caretMirror.className = "prompt-caret-mirror";
+    const caretMarker = document.createElement("span");
+    caretMarker.className = "prompt-caret-marker";
 
     const cursor = document.createElement("span");
     cursor.className = "block-cursor";
     cursor.setAttribute("aria-hidden", "true");
 
-    shell.append(input, measure, charMeasure, cursor);
+    caretMirror.append(caretMarker);
+    shell.append(input, caretMirror, cursor);
     block.append(ready, shell);
     log.appendChild(block);
     state.promptBlock = block;
@@ -505,14 +516,26 @@
       const style = getComputedStyle(input);
       const fontSize = parseFloat(style.fontSize) || 16;
       const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.55;
-      cursor.style.width = `${charMeasure.offsetWidth || fontSize * 0.62}px`;
-      cursor.style.height = `${fontSize}px`;
-      cursor.style.top = `${Math.max(0, (lineHeight - fontSize) / 2)}px`;
       const displayedValue = displayPromptText(input.value);
-      input.classList.toggle("unicode-text", containsNonLatinText(displayedValue));
-      measure.classList.toggle("unicode-text", containsNonLatinText(displayedValue));
-      setTextWithFontFallback(measure, displayedValue);
-      cursor.style.left = `${measure.offsetWidth - input.scrollLeft}px`;
+      const unicodeText = containsNonLatinText(displayedValue);
+      input.classList.toggle("unicode-text", unicodeText);
+      shell.classList.toggle("unicode-text", unicodeText);
+      shell.dataset.replicatedValue = displayedValue;
+
+      const caret = input.selectionStart ?? input.value.length;
+      caretMirror.classList.toggle("unicode-text", unicodeText);
+      caretMirror.replaceChildren(
+        document.createTextNode(displayedValue.slice(0, caret)),
+        caretMarker,
+      );
+      const shellRect = shell.getBoundingClientRect();
+      const markerRect = caretMarker.getBoundingClientRect();
+      const scaleX = shell.offsetWidth ? shellRect.width / shell.offsetWidth : 1;
+
+      cursor.style.width = `${Math.max(1, fontSize * 0.85)}px`;
+      cursor.style.height = `${fontSize * 1.20}px`;
+      cursor.style.left = `${1.8 + (markerRect.left - shellRect.left) / scaleX}px`;
+      cursor.style.top = `${markerRect.top - shellRect.top + Math.max(0, (lineHeight - fontSize)) - 9.5}px`;
       cursor.classList.toggle("hidden", document.activeElement !== input);
     };
 
@@ -1018,6 +1041,130 @@
     }
   }
 
+  function renderGames() {
+    const list = document.getElementById("games-list");
+    const count = document.getElementById("games-count");
+    list.replaceChildren();
+    count.textContent = `${gameCatalog.length} ${gameCatalog.length === 1 ? "game" : "games"}`;
+    if (!gameCatalog.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-games";
+      empty.textContent = "Your library is empty. Add a game above to get started.";
+      list.appendChild(empty);
+      return;
+    }
+    gameCatalog.forEach((game) => {
+      const row = document.createElement("article");
+      row.className = "game-row";
+      const copy = document.createElement("div");
+      copy.className = "game-row-copy";
+      const title = document.createElement("div");
+      title.className = "game-title";
+      title.textContent = game.title;
+      const meta = document.createElement("div");
+      meta.className = "game-meta";
+      meta.textContent = `${game.source_name} · ${game.file}`;
+      copy.append(title, meta);
+      const actions = document.createElement("div");
+      actions.className = "game-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Rename";
+      edit.setAttribute("aria-label", `Rename ${game.title}`);
+      edit.addEventListener("click", () => renameGame(game));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${game.title}`);
+      remove.addEventListener("click", () => removeGame(game));
+      actions.append(edit, remove);
+      row.append(copy, actions);
+      list.appendChild(row);
+    });
+  }
+
+  async function openGames() {
+    const status = document.getElementById("game-form-status");
+    status.textContent = "";
+    status.classList.remove("error");
+    try {
+      await refreshCatalog();
+    } catch (error) {
+      status.textContent = error.message;
+      status.classList.add("error");
+    }
+    renderGames();
+    gamesDialog.showModal();
+  }
+
+  async function submitGame(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button[type='submit']");
+    const status = document.getElementById("game-form-status");
+    status.classList.remove("error");
+    status.textContent = "Checking page and image…";
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/games/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("game-title").value.trim(),
+          page_url: document.getElementById("game-url").value.trim(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not add that game.");
+      gameCatalog = gameCatalog.filter((game) => game.slug !== result.game.slug);
+      gameCatalog.push(result.game);
+      renderGames();
+      status.textContent = `Added ${result.game.title}.`;
+      form.reset();
+      await refreshCatalog();
+      renderGames();
+    } catch (error) {
+      status.textContent = error.message;
+      status.classList.add("error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function renameGame(game) {
+    const title = window.prompt("Game title", game.title);
+    if (title === null || title.trim() === game.title) return;
+    try {
+      const response = await fetch(`/api/games/${encodeURIComponent(game.slug)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not rename that game.");
+      gameCatalog = gameCatalog.map((item) => item.slug === game.slug ? result.game : item);
+      if (loadedProgram?.slug === game.slug) loadedProgram = result.game;
+      renderGames();
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
+
+  async function removeGame(game) {
+    if (!window.confirm(`Remove “${game.title}” from your library?`)) return;
+    try {
+      const response = await fetch(`/api/games/${encodeURIComponent(game.slug)}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not remove that game.");
+      gameCatalog = gameCatalog.filter((item) => item.slug !== game.slug);
+      if (loadedProgram?.slug === game.slug) loadedProgram = null;
+      renderGames();
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
+
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -1040,6 +1187,9 @@
 
   providerSelect.addEventListener("change", updatePanels);
   document.getElementById("settings-btn").addEventListener("click", openSettings);
+  document.getElementById("games-btn").addEventListener("click", openGames);
+  document.getElementById("close-games").addEventListener("click", () => gamesDialog.close());
+  document.getElementById("add-game-form").addEventListener("submit", submitGame);
   document.getElementById("fullscreen-btn").addEventListener("click", toggleFullscreen);
   document.getElementById("sessions-btn").addEventListener("click", toggleSidebar);
   document.getElementById("close-sidebar").addEventListener("click", closeSidebar);

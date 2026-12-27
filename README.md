@@ -59,7 +59,9 @@ Chat64 saves conversations locally in `chat64.db` and restores your most recent 
 
 ## C64 game mode
 
-Want to play? Type these C64-style commands at the `READY.` prompt:
+Want to play? Open the **▣ Games** button in the border toolbar to review, rename, remove, or add catalog entries. The library accepts a C64Online page or a public HTTPS page/direct link. Generic page scraping is limited to pages that expose a direct supported C64 image link (`.prg`, `.crt`, `.d64`, `.zip`, and related formats); dynamic-only or embedded-player sites may not work.
+
+Type these C64-style commands at the `READY.` prompt:
 
 - `ADD https://c64online.com/c64-games/pac-man/` — add a game from its C64Online page. Chat64 finds the real filename and format, checks that the image is available, and saves the catalog details. It does **not** download the game until you run it.
 - `LOAD "BATMAN",8,1` — find a title in the catalog and select it
@@ -70,7 +72,7 @@ Want to play? Type these C64-style commands at the `READY.` prompt:
 
 Anything that isn't a local command is sent to your selected AI provider. In a game, use the arrow keys to move; `Space` is passed to the C64 keyboard, while `Ctrl` or `Shift` can act as fire. Press `F6` to leave the game and return to chat. `Esc` exits browser fullscreen.
 
-The starter catalog lives in `app/games.py`; games you add are saved locally in SQLite. When you choose `RUN`, the selected image is served from C64Online through Chat64's same-origin route. Game listings link back to [C64Online](https://c64online.com/).
+The starter catalog lives in `app/games.py`; games you add are saved locally in SQLite. C64Online images use the same-origin game route; generic HTTPS catalog entries are fetched through the same route and cached locally on first run. The app rejects private/local hosts and unsupported formats.
 
 Chat64 uses a self-hosted copy of [EmulatorJS 4.2.3](https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3) with the VICE `vice_x64` C64 core (`vice_x64sc` is also included as an alternative). EmulatorJS is GPL-3.0; see `static/emulatorjs/LICENSE`. VICE licensing details are available in the emulator's information menu; the project is at <https://github.com/VICE-Team/VICE>. Runtime assets are served locally by Chat64.
 

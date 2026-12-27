@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>COMMODORE 64 · CHAT64</title>
-    <link rel="stylesheet" href="/static/css/chat64.css?v=2" />
+    <link rel="stylesheet" href="/static/css/chat64.css?v=5" />
   </head>
   <body>
     <div class="c64-screen" id="screen">
@@ -31,6 +31,7 @@
             <path d="M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" />
           </svg>
         </button>
+        <button id="games-btn" class="border-btn" aria-label="Games library" title="Games library">✎</button>
         <button id="settings-btn" class="border-btn" aria-label="Settings (F2)" title="Settings (F2)">⚙</button>
       </div>
       <div class="border-caption" id="edge-label">DEMO MODE · F2 SETTINGS</div>
@@ -49,6 +50,37 @@
       <button type="button" id="new-chat" class="new-chat">＋ New chat</button>
       <div id="session-list" class="session-list"></div>
     </aside>
+
+    <dialog id="games-dialog" class="settings-dialog games-dialog" aria-labelledby="games-title">
+      <header class="dialog-head">
+        <div>
+          <h2 id="games-title">Games Library</h2>
+          <p>Review your catalog, add a public game page or direct image link, and remove titles you do not need.</p>
+        </div>
+        <button type="button" class="icon-btn" id="close-games" aria-label="Close games library">×</button>
+      </header>
+      <div class="dialog-body games-body">
+        <form id="add-game-form" class="add-game-form">
+          <label class="field">
+            <span>Game title (optional)</span>
+            <input id="game-title" name="title" type="text" maxlength="100" placeholder="Use the page title if blank" />
+          </label>
+          <label class="field">
+            <span>Game page or direct image URL</span>
+            <input id="game-url" name="page_url" type="url" required maxlength="500" placeholder="https://example.com/game/" />
+          </label>
+          <p class="games-help">Page links are scanned for supported C64 images. Some sites use embedded players and may not expose a downloadable image.</p>
+          <div class="game-form-actions">
+            <span id="game-form-status" role="status" aria-live="polite"></span>
+            <button type="submit" class="primary">Scrape &amp; Add</button>
+          </div>
+        </form>
+        <section aria-label="Catalog games">
+          <div class="games-list-head"><h3>Your games</h3><span id="games-count"></span></div>
+          <div id="games-list" class="games-list"></div>
+        </section>
+      </div>
+    </dialog>
 
     <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
       <form id="settings-form" method="dialog">
@@ -144,6 +176,6 @@
       </form>
     </dialog>
 
-    <script src="/static/js/chat64.js?v=12"></script>
+    <script src="/static/js/chat64.js?v=15"></script>
   </body>
 </html>

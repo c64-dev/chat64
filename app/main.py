@@ -21,10 +21,14 @@ from .config import BASE_DIR, PROVIDERS, Settings, resolve_keep
 from .games import (
     GameCatalogError,
     add_game_from_c64online_page,
-    build_file_url,
+    add_game_from_url,
+    delete_game,
+    game_image_url,
     list_games,
     local_game_path,
     resolve_game,
+    update_game_title,
+    _open_public_url,
 )
 from .llm import ChatMessage
 from .provider_manager import ProviderManager
@@ -64,6 +68,11 @@ class SessionPayload(BaseModel):
 
 class AddGameRequest(BaseModel):
     page_url: str = Field(min_length=1, max_length=500)
+    title: str = Field(default="", max_length=100)
+
+
+class UpdateGameRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
 
 
 @app.get("/")
@@ -150,10 +159,34 @@ async def games() -> JSONResponse:
 @app.post("/api/games/add")
 async def games_add(payload: AddGameRequest) -> JSONResponse:
     try:
-        game = await asyncio.to_thread(add_game_from_c64online_page, payload.page_url)
+        from urllib.parse import urlparse
+        parsed = urlparse(payload.page_url)
+        if parsed.hostname in {"c64online.com", "www.c64online.com"} and parsed.path.startswith("/c64-games/"):
+            game = await asyncio.to_thread(add_game_from_c64online_page, payload.page_url)
+        else:
+            game = await asyncio.to_thread(add_game_from_url, payload.page_url, payload.title)
     except GameCatalogError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return JSONResponse({"game": game}, status_code=201)
+
+
+@app.put("/api/games/{slug}")
+async def games_update(slug: str, payload: UpdateGameRequest) -> JSONResponse:
+    try:
+        game = await asyncio.to_thread(update_game_title, slug, payload.title)
+    except GameCatalogError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    if game is None:
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    return JSONResponse({"game": game})
+
+
+@app.delete("/api/games/{slug}")
+async def games_delete(slug: str) -> JSONResponse:
+    deleted = await asyncio.to_thread(delete_game, slug)
+    if not deleted:
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    return JSONResponse({"deleted": slug})
 
 
 @app.get("/api/games/resolve")
@@ -168,7 +201,7 @@ async def games_resolve(q: str = "") -> JSONResponse:
 @app.api_route("/api/games/file", methods=["GET", "HEAD"])
 @app.api_route("/api/games/{source}/{file}", methods=["GET", "HEAD"])
 async def games_file(request: Request, source: str = "", file: str = ""):
-    url = build_file_url(source, file)
+    url = game_image_url(source, file)
     local_path = local_game_path(source, file)
     if not url or local_path is None:
         return StreamingResponse(iter([b""]), status_code=400, media_type="application/octet-stream")
@@ -178,6 +211,12 @@ async def games_file(request: Request, source: str = "", file: str = ""):
     else:
         def fetch():
             req = UrlRequest(url, headers={"User-Agent": "Chat64/1.0 (+local)"})
+            if source != "c64online":
+                with _open_public_url(req, timeout=20) as resp:
+                    payload = resp.read()
+                local_path.parent.mkdir(parents=True, exist_ok=True)
+                local_path.write_bytes(payload)
+                return payload
             context = ssl.create_default_context()
             try:
                 import certifi

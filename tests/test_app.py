@@ -215,3 +215,45 @@ def test_emulator_vice_x64_assets():
         response = client.get(f"/static/emulatorjs/data/{asset}")
         assert response.status_code == 200
         assert response.content
+
+
+def test_games_update_and_delete(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DB_PATH", tmp_path / "catalog.db")
+    item = {
+        "slug": "editable-game",
+        "title": "Editable Game",
+        "file": "editable-game.prg",
+        "source": "remote-editable-game",
+        "source_name": "example.com",
+        "page": "https://example.com/editable-game/",
+        "image_url": "https://example.com/editable-game.prg",
+    }
+    with game_catalog._connect_catalog() as connection:
+        connection.execute(
+            "INSERT INTO games (slug, title, file, source, source_name, page, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            tuple(item[key] for key in ("slug", "title", "file", "source", "source_name", "page", "image_url")),
+        )
+
+    updated = client.put("/api/games/editable-game", json={"title": "Renamed Game"})
+    assert updated.status_code == 200
+    assert updated.json()["game"]["title"] == "Renamed Game"
+
+    deleted = client.delete("/api/games/editable-game")
+    assert deleted.status_code == 200
+    assert game_catalog.resolve_game("Renamed Game") is None
+
+
+def test_direct_remote_game_url(monkeypatch):
+    parsed_item = {
+        "slug": "sample-game",
+        "title": "Sample Game",
+        "file": "sample-game.prg",
+        "source": "remote-sample-game",
+        "source_name": "example.com",
+        "page": "https://example.com/sample-game.prg",
+        "image_url": "https://example.com/sample-game.prg",
+    }
+    monkeypatch.setattr(game_catalog, "inspect_game_url", lambda _url, _title="": parsed_item)
+    item = game_catalog.inspect_game_url("https://example.com/sample-game.prg", "Sample Game")
+    assert item["source"].startswith("remote-")
+    assert item["file"].endswith(".prg")
