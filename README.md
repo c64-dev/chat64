@@ -1,6 +1,6 @@
 # Chat64
 
-**Version 1.0**
+**Version 1.1.0**
 
 Chat64 brings a little 1980s charm to conversations with modern AI. Type at a familiar `READY.` prompt, watch replies appear as they stream in, and choose the AI provider that works for you. It also includes a C64 game mode for discovering games and playing them right in the same screen.
 
@@ -14,6 +14,7 @@ The interface takes its cues from the Commodore 64: a blue screen, a friendly bo
 - A settings panel for providers, models, API keys, and assistant instructions
 - Local chat history and token counts
 - C64 game catalog commands, with games launching in the same screen
+- A lightweight BASIC V2-style programming mode with numbered lines and common statements
 - Handy keyboard shortcuts: `↑`/`↓` for history, `F1` for a new chat, `F2` for settings, `F3` for chats, `F6` to exit a game, and `Esc` to stop or cancel
 
 ## Setup
@@ -75,6 +76,10 @@ Anything that isn't a local command is sent to your selected AI provider. In a g
 The starter catalog lives in `app/games.py`; games you add are saved locally in SQLite. C64Online images use the same-origin game route; generic HTTPS catalog entries are fetched through the same route and cached locally on first run. The app rejects private/local hosts and unsupported formats.
 
 Chat64 uses a self-hosted copy of [EmulatorJS 4.2.3](https://github.com/EmulatorJS/EmulatorJS/tree/v4.2.3) with the VICE `vice_x64` C64 core (`vice_x64sc` is also included as an alternative). EmulatorJS is GPL-3.0; see `static/emulatorjs/LICENSE`. VICE licensing details are available in the emulator's information menu; the project is at <https://github.com/VICE-Team/VICE>. Runtime assets are served locally by Chat64.
+
+## BASIC mode
+
+Type `BASIC` or start with a numbered line such as `10 PRINT "HELLO"` to enter the local BASIC-compatible environment. Use `LIST` to inspect the program, `RUN` to execute it, `NEW` to clear it, and `CHAT` to return to LLM chat. The initial interpreter supports `PRINT`, `LET` and assignments, arithmetic and comparisons, `GOTO`, `IF...THEN`, `FOR...NEXT`, `REM`, `END`, and `STOP`. This is a practical subset implemented in JavaScript; it does not boot the copyrighted Commodore ROM or emulate every BASIC V2 feature.
 
 ## Provider architecture
 

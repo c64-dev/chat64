@@ -100,6 +100,9 @@
   let emulatorLoadObserver = null;
   let emulatorLoadDiagnostic = "";
   let emulatorErrorHandlers = [];
+  let basicMode = false;
+  let basicReadyPrompt = false;
+  const basicRuntime = new window.Chat64Basic.BasicRuntime();
 
   const screenContent = document.querySelector(".screen-content");
   const c64Viewport = document.querySelector(".c64-viewport");
@@ -154,6 +157,10 @@
 
   function c64Print(text, kind = 'system') {
     addMessage(kind, text);
+    if (kind === "basic") {
+      const basicMessages = log.querySelectorAll(".message.basic");
+      if (basicMessages.length > 500) basicMessages[0].remove();
+    }
   }
 
   function clearEmulatorLoadDiagnostics() {
@@ -436,6 +443,7 @@
     if (cmd.kind === 'help') {
       c64Print('CHAT64 COMMANDS:');
       c64Print('ADD <C64ONLINE GAME PAGE URL>');
+      c64Print('BASIC OR A NUMBERED LINE  ENTER BASIC V2 MODE');
       c64Print('LOAD "$",8         LIST GAMES');
       c64Print('LOAD "NAME",8,1    LOAD A GAME');
       c64Print('RUN                START LOADED GAME');
@@ -473,6 +481,68 @@
     }
     return false;
   }
+
+  function printBasicResult(result) {
+    result.output.forEach((line) => c64Print(line, "basic"));
+  }
+
+  function enterBasicMode() {
+    basicMode = true;
+    basicReadyPrompt = false;
+    setEdge("COMMODORE BASIC V2");
+    c64Print("=== BASIC MODE READY. (RUN, LIST, EXIT OR HELP) ===", "basic");
+  }
+
+  async function executeBasicInput(input) {
+    const source = input.trim();
+    const numberedLine = /^(\d+)(?:\s+(.*))?$/.exec(source);
+    if (numberedLine) {
+      try {
+        basicRuntime.storeLine(Number(numberedLine[1]), numberedLine[2] || "");
+        basicReadyPrompt = false;
+      } catch (error) {
+        c64Print(`?${error.message}`, "error");
+        basicReadyPrompt = true;
+      }
+      return;
+    }
+
+    const command = source.toUpperCase();
+    if (command === "CHAT" || command === "BYE" || command === "EXIT") {
+      basicMode = false;
+      basicReadyPrompt = false;
+      setEdge("READY");
+      c64Print("RETURNING TO CHAT MODE.", "basic");
+    } else if (command === "BASIC") {
+      c64Print("ALREADY IN BASIC MODE.", "basic");
+      basicReadyPrompt = true;
+    } else if (command === "HELP") {
+      c64Print("BASIC: PRINT, LET, GOTO, IF/THEN, FOR/NEXT, REM, END", "basic");
+      c64Print("C64 COMMANDS: LIST, RUN, NEW, CLR, CHAT, EXIT", "basic");
+      basicReadyPrompt = true;
+    } else if (command === "LIST") {
+      const lines = basicRuntime.list();
+      if (lines.length) lines.forEach((line) => c64Print(line, "basic"));
+      else c64Print("NO PROGRAM", "basic");
+      basicReadyPrompt = true;
+    } else if (command === "RUN") {
+      setEdge("RUNNING BASIC · CTRL+C TO STOP");
+      const result = await basicRuntime.run(false, (line) => c64Print(line, "basic"));
+      setEdge("COMMODORE BASIC V2");
+      basicReadyPrompt = true;
+    } else if (command === "NEW") {
+      basicRuntime.clear();
+      c64Print("OK", "basic");
+      basicReadyPrompt = true;
+    } else if (command === "CLR") {
+      basicRuntime.variables = Object.create(null);
+      c64Print("OK", "basic");
+      basicReadyPrompt = true;
+    } else {
+      printBasicResult(await basicRuntime.executeImmediate(source));
+      basicReadyPrompt = true;
+    }
+  }
   // ----------------------------------------------------------------------
 
   function showPrompt() {
@@ -483,7 +553,7 @@
 
     const ready = document.createElement("div");
     ready.className = "ready";
-    ready.textContent = "READY.";
+    ready.textContent = basicMode && !basicReadyPrompt ? "" : "READY.";
 
     const shell = document.createElement("div");
     shell.className = "input-shell";
@@ -855,6 +925,18 @@
     state.historyIndex = state.messages.filter((m) => m.role === "user").length + (cmd ? 0 : 1);
     state.draft = "";
 
+    if (basicMode || /^\s*\d+(?:\s|$)/.test(rawPrompt) || /^basic$/i.test(rawPrompt.trim())) {
+      state.busy = true;
+      try {
+        if (!basicMode) enterBasicMode();
+        if (!/^basic$/i.test(rawPrompt.trim())) await executeBasicInput(rawPrompt);
+      } finally {
+        state.busy = false;
+        if (epoch === state.epoch) showPrompt();
+      }
+      return;
+    }
+
     // Local C64 commands (no LLM, no persistence as chat turns).
     if (cmd) {
       state.busy = true;
@@ -1215,7 +1297,11 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "F1") {
+    if (event.ctrlKey && event.key.toLowerCase() === "c" && basicMode && state.busy) {
+      event.preventDefault();
+      basicRuntime.requestStop();
+      setEdge("STOPPING BASIC...");
+    } else if (event.key === "F1") {
       event.preventDefault();
       if (!gameActive) createNewSession("NEW SESSION.");
     } else if (event.key === "F2") {

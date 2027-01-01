@@ -17,6 +17,7 @@ from urllib.error import URLError
 from urllib.request import Request as UrlRequest
 from urllib.request import urlopen
 
+from . import __version__
 from .config import BASE_DIR, PROVIDERS, Settings, resolve_keep
 from .games import (
     GameCatalogError,
@@ -34,7 +35,7 @@ from .llm import ChatMessage
 from .provider_manager import ProviderManager
 from .storage import delete_session, get_session, list_sessions, new_id, save_session
 
-app = FastAPI(title="Chat64", version="1.0.0")
+app = FastAPI(title="Chat64", version=__version__)
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")

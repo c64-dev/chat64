@@ -39,7 +39,7 @@ body {
 .c64-screen {
   position: fixed;
   inset: 0;
-  padding: clamp(18px, 3.5vw, 46px);
+  padding: clamp(56px, 4.5vw, 46px);
   background: var(--border);
 }
 
@@ -138,6 +138,11 @@ body {
 
 .message.user {
   color: var(--bright);
+}
+
+.message.basic {
+  color: var(--text);
+  text-transform: uppercase;
 }
 
 .message.error {

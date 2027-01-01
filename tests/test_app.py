@@ -4,10 +4,35 @@ from urllib.parse import urlparse
 from fastapi.testclient import TestClient
 
 from app import games as game_catalog
+from app import llm
 from app import storage
+from app.config import Settings
 from app.main import app
 
 client = TestClient(app)
+
+
+def test_real_providers_receive_direct_response_policy(monkeypatch):
+    monkeypatch.setattr(llm, "GeminiProvider", lambda *args: args)
+    monkeypatch.setattr(llm, "OpenAIProvider", lambda *args: args)
+    monkeypatch.setattr(llm, "AnthropicProvider", lambda *args: args)
+    monkeypatch.setattr(llm, "OllamaProvider", lambda *args: args)
+
+    for provider_name in ("gemini", "openai", "anthropic", "ollama"):
+        provider_args = llm.create_provider(
+            Settings(
+                provider=provider_name,
+                system_prompt="Behave like you're living in the 80s.",
+                max_history_messages=40,
+                gemini_api_key="test-key",
+                openai_api_key="test-key",
+                anthropic_api_key="test-key",
+            )
+        )
+        system_prompt = provider_args[-1]
+        assert "Behave like you're living in the 80s." in system_prompt
+        assert "do not roleplay a BASIC interpreter" in system_prompt
+        assert "a casual question like 'ready?' is not such a request" in system_prompt
 
 
 def test_index():
@@ -22,6 +47,7 @@ def test_index():
     assert "token-label" in response.text
     assert 'id="emulator-player"' in response.text
     assert "/static/emulatorjs/loader.js" in response.text
+    assert "/static/js/basic.js" in response.text
 
 
 def test_status():
